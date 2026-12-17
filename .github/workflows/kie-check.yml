@@ -1,0 +1,25 @@
+name: Kie.ai connection check
+on:
+  workflow_dispatch:
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check account without generation
+        env:
+          KIE_API_KEY: ${{ secrets.KIE_API_KEY }}
+        run: |
+          python - <<'PY'
+          import os, urllib.request, json
+          key = os.environ.get("KIE_API_KEY")
+          if not key:
+              raise SystemExit("Missing KIE_API_KEY repository secret")
+          req = urllib.request.Request("https://api.kie.ai/api/v1/chat/credit", headers={"Authorization": "Bearer " + key})
+          with urllib.request.urlopen(req, timeout=20) as response:
+              result = json.load(response)
+          if result.get("code") != 200:
+              raise SystemExit("Kie.ai rejected the request")
+          print("Kie.ai connection successful. No generation requested.")
+          PY
